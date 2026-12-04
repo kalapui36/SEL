@@ -72,7 +72,7 @@
   const APPS = [
     { key: "weather", em: "☁️", name: "우리 반 감정 날씨", page: "weather.html", c: "#7FB7BE" },
     { key: "tree", em: "🌳", name: "칭찬 씨앗 나무", page: "tree.html", c: "#8AB17D" },
-    { key: "thermo", em: "🌡️", name: "말의 온도계", page: "", c: "#E76F51" },
+    { key: "thermo", em: "🌡️", name: "말의 온도계", page: "thermo.html", c: "#E76F51" },
   ];
 
   function fail(e) { $("err-msg").textContent = Live.errorText(e); show("v-err"); }
@@ -104,6 +104,12 @@
         const mine = list.find((r) => r.id === Live.uid);
         el.classList.toggle("done", !!mine);
         el.querySelector(".st").textContent = mine ? `✅ ${mine.c} 동물로 나무에 달렸어요 · 선물도 해 보세요` : "눌러서 시작해요";
+      });
+      Live.watch(code, "thermo", (list) => {
+        const el = $("app-thermo"); if (!el || !list) return;
+        const mine = list.find((r) => r.id === Live.uid);
+        el.classList.toggle("done", !!mine);
+        el.querySelector(".st").textContent = mine ? `✅ 내 말 온도 ${Math.round(mine.temp || 0)}° · 다시 할 수 있어요` : "눌러서 시작해요";
       });
     } catch (e) { fail(e); }
   }

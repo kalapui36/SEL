@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>말의 온도계</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌡️</text></svg>" />
+  <link rel="stylesheet" href="live.css" />
+  <style>
+    /* 원래 앱(말의 온도계)의 따뜻한 색 */
+    :root { --cream: #FFF8EF; --paper: #fff; --line: #F2DCC4; --ink: #4A3A2E; --ink2: #7A6758;
+      --orange: #F29E4C; --orange-d: #D9772A; --orange-l: #FFE7CF; --green: #7BB661; --green-d: #4F8F3A;
+      --blue: #7FB7D9; --blue-l: #E2F0F8; --yellow: #F7D46B; --yellow-l: #FFF4CC; --shadow: 0 5px 0 rgba(122,90,60,.12); }
+    body { background: var(--cream); color: var(--ink); }
+    main { max-width: 720px; margin: 0 auto; padding: 12px 14px 32px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .top { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .top h1 { font-size: clamp(1.25rem, 5.8vw, 2rem); margin: 0; flex: 1; }
+    .top .side { width: 40px; flex: none; text-align: left; }
+    .home-link { display: inline-grid; place-items: center; width: 40px; height: 40px; font-size: 1.2rem; color: var(--ink2); text-decoration: none; background: #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+    .me-tag { font-family: 'Ssurround', sans-serif; background: var(--orange-l); border-radius: 999px; padding: 4px 12px; font-size: .95rem; white-space: nowrap; }
+
+    .screen { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fade .3s ease; }
+    .q { font-family: 'Ssurround', sans-serif; font-size: clamp(1.3rem, 6vw, 1.9rem); line-height: 1.35; margin: 0; }
+    .sub { color: var(--ink2); font-size: 1rem; margin: -4px 0 0; line-height: 1.6; }
+    .tbtn { border: 0; border-radius: 20px; padding: 15px 22px; font-size: 1.25rem; cursor: pointer; box-shadow: var(--shadow); background: var(--orange); color: #fff;
+      font-family: 'Ssurround', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .tbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(122,90,60,.12); }
+    .tbtn.green { background: var(--green); } .tbtn.soft { background: #fff; color: var(--ink); border: 3px solid var(--line); }
+    .tbtn:disabled { opacity: .4; }
+    .stack { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+    /* 온도계 */
+    .home2 { display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; }
+    .thermo { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+    .thermo .tube { width: 86px; height: auto; display: block; }
+    .thermo .deg { font-family: 'Ssurround', sans-serif; font-size: 2rem; color: var(--orange-d); line-height: 1; }
+    .thermo .lv { font-family: 'Ssurround', sans-serif; font-size: 1.05rem; text-align: center; white-space: nowrap; line-height: 1.3; }
+    .thermo .sess { font-size: .85rem; color: var(--ink2); }
+    .avg { background: #fff; border: 3px solid var(--line); border-radius: 18px; padding: 8px 12px; font-size: .95rem; color: var(--ink2); width: 100%; }
+    .avg b { font-family: 'Ssurround', sans-serif; font-weight: 400; color: var(--orange-d); font-size: 1.2rem; }
+
+    /* 한 판 */
+    .playbar { width: 100%; display: flex; align-items: center; gap: 10px; }
+    .progress { display: flex; gap: 7px; flex: 1; }
+    .progress i { width: 16px; height: 16px; border-radius: 50%; background: var(--line); display: block; }
+    .progress i.on { background: var(--orange); }
+    .mini { font-family: 'Ssurround', sans-serif; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 1rem; box-shadow: 0 2px 6px rgba(0,0,0,.06); transition: color .4s; }
+    .scene { display: flex; align-items: center; gap: 14px; background: var(--paper); border: 4px solid var(--line); border-radius: 26px; padding: 14px 18px; box-shadow: var(--shadow); width: 100%; text-align: left; }
+    .scene .em { font-size: 3.2rem; line-height: 1; flex: none; }
+    .scene .tx { font-family: 'Ssurround', sans-serif; font-size: clamp(1.15rem, 5.2vw, 1.5rem); line-height: 1.4; word-break: keep-all; }
+    .opts { display: grid; grid-template-columns: 1fr; gap: 14px; width: 100%; }
+    @media (min-width: 600px) { .opts { grid-template-columns: 1fr 1fr; } }
+    .opt { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .bubble { position: relative; width: 100%; background: var(--paper); border: 4px solid var(--line); border-radius: 26px; padding: 22px 16px 18px; font-family: 'Ssurround', sans-serif;
+      font-size: clamp(1.15rem, 5.4vw, 1.5rem); line-height: 1.35; word-break: keep-all; box-shadow: var(--shadow); min-height: 84px; display: flex; align-items: center; justify-content: center; transition: all .2s; }
+    .bubble .who { position: absolute; top: -18px; left: 16px; font-size: 1.8rem; }
+    .bubble.warm { border-color: var(--orange); background: var(--orange-l); }
+    .bubble.cold { border-color: var(--blue); background: var(--blue-l); }
+    .bubble.dim, .pickbtn.dim { opacity: .35; }
+    .pickbtn { font-size: 1.1rem; padding: 11px 20px; }
+    .chosen .pickbtn, .chosen #ask { display: none; }
+    .feedback { display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--paper); border-radius: 26px; padding: 16px; border: 4px solid var(--line); width: 100%; }
+    .feedback .face { font-size: 3.2rem; line-height: 1; }
+    .feedback .msg { font-family: 'Ssurround', sans-serif; font-size: clamp(1.2rem, 5.6vw, 1.6rem); line-height: 1.4; }
+    .feedback .msg span { font-size: .8em; color: var(--ink2); }
+    .pop { animation: popin .5s ease; }
+    @keyframes popin { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+    .echo { font-family: 'Ssurround', sans-serif; font-size: clamp(1.6rem, 8vw, 2.6rem); line-height: 1.4; background: var(--paper); border: 5px solid var(--orange); border-radius: 30px;
+      padding: 28px 18px; box-shadow: var(--shadow); width: 100%; word-break: keep-all; }
+    .plist { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .plist button { background: #fff; border: 3px solid var(--line); border-radius: 20px; padding: 16px; font-family: 'Ssurround', sans-serif; font-size: 1.2rem; color: var(--ink);
+      box-shadow: var(--shadow); cursor: pointer; word-break: keep-all; }
+    .plist button:active { transform: scale(.97); }
+    .plist button.sel { border-color: var(--orange); background: var(--orange-l); }
+    .poster { background: var(--yellow-l); border: 6px dashed var(--orange); border-radius: 34px; padding: 26px 16px; width: 100%; }
+    .poster .t1 { font-family: 'Ssurround', sans-serif; font-size: 1.3rem; color: var(--orange-d); }
+    .poster .t2 { font-family: 'Ssurround', sans-serif; font-size: clamp(1.7rem, 8.5vw, 2.6rem); margin-top: 12px; line-height: 1.35; word-break: keep-all; }
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <span class="side"><a class="home-link" id="home-link" href="index.html" aria-label="앱 목록으로" title="앱 목록으로">←</a></span>
+    <h1>🌡️ 말의 온도계</h1>
+    <span class="me-tag" id="me-tag" hidden></span>
+  </header>
+
+  <section class="screen" id="s-wait"><p class="sub" style="margin-top:20vh">들어가는 중이에요…</p></section>
+  <section class="screen" id="s-err" hidden><p class="err" id="err-msg"></p><a class="tbtn soft" id="err-home" href="index.html">처음 화면으로</a></section>
+
+  <!-- 처음 화면 -->
+  <section class="screen" id="s-home" hidden>
+    <div class="home2">
+      <div class="thermo" id="thermo-home"></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <p class="q" style="text-align:left">말에도 온도가 있어요 🌡️</p>
+        <p class="sub" style="text-align:left;margin:0">친구에게 하는 말 하나하나가 우리 반 온도를 올리기도, 내리기도 해요.<br>따뜻한 말을 골라 우리 반을 <b>포근하게</b> 만들어 볼까요?</p>
+      </div>
+    </div>
+    <div class="avg" id="avg"></div>
+    <div class="stack">
+      <button class="tbtn" id="go-start">🔥 시작하기</button>
+      <button class="tbtn soft" id="go-promise">💛 말 약속 만들기</button>
+      <a class="tbtn soft" id="go-list" href="index.html">다른 앱 하기</a>
+    </div>
+  </section>
+
+  <!-- 상황 고르기 -->
+  <section class="screen" id="s-play" hidden>
+    <div class="playbar"><div class="progress" id="prog"></div><span class="mini" id="mini"></span></div>
+    <div class="scene" id="scene"></div>
+    <p class="sub" id="ask">이럴 때 나는 어떤 말을 할까요?</p>
+    <div class="opts" id="opts"></div>
+    <div id="fb" style="width:100%"></div>
+  </section>
+
+  <!-- 따라 말하기 -->
+  <section class="screen" id="s-echo" hidden>
+    <p class="q">따라 말해 볼까요? 🗣️</p>
+    <div class="echo pop" id="echo-tx"></div>
+    <p class="sub">친구 얼굴을 보며, 따뜻한 목소리로!</p>
+    <div class="stack"><button class="tbtn green" id="echo-ok">✅ 말했어요!</button></div>
+  </section>
+
+  <!-- 말 약속 고르기 -->
+  <section class="screen" id="s-promise" hidden>
+    <p class="q">오늘 고른 따뜻한 말 중에서<br><b style="color:var(--orange-d);font-weight:400">우리 반 말 약속</b> 하나를 정해요</p>
+    <div class="plist" id="plist"></div>
+    <button class="tbtn soft" data-home>◀ 처음으로</button>
+  </section>
+
+  <!-- 말 약속 -->
+  <section class="screen" id="s-poster" hidden>
+    <div class="poster pop"><div class="t1">💛 우리 반 말 약속 💛</div><div class="t2" id="poster-tx"></div></div>
+    <p class="sub">큰 화면에 우리 모두의 말 약속이 모여요!</p>
+    <div class="stack">
+      <button class="tbtn" id="poster-again">🔥 다시 하기</button>
+      <button class="tbtn soft" data-home>🏠 처음으로</button>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script src="thermo-data.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const { SITS, ROUND, byId, esc } = TH;
+  const code = Live.param('room');
+  if (Live.demo) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">연습 모드</div>');
+  ['home-link', 'err-home', 'go-list'].forEach((id) => ($(id).href = Live.url('index.html', code)));
+
+  const SCREENS = ['s-wait', 's-err', 's-home', 's-play', 's-echo', 's-promise', 's-poster'];
+  function show(id) { SCREENS.forEach((s) => ($(s).hidden = s !== id)); window.scrollTo(0, 0); }
+  function fail(e) { $('err-msg').textContent = Live.errorText(e); show('s-err'); }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-home]')) goHome(); });
+
+  let num = 0, all = [], gotMine = false;
+  // 내 기록: temp 온도, r 상황별 처음 고른 말(w 따뜻 / c 차가움), warm·cold 고른 횟수, promise 말 약속
+  let me = { temp: 0, r: {}, warm: 0, cold: 0, promise: '', at: null };
+  let order = [], idx = 0, cur = null, tried = false, chosen = false, used = [], sessStart = 0;
+
+  const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
+  const avgTemp = () => { const l = all.filter(TH.valid); return l.length ? l.reduce((s, x) => s + TH.clamp(x.temp), 0) / l.length : 0; };
+
+  async function save() {
+    try {
+      if (!me.at) me.at = Date.now();
+      await Live.put(code, 'thermo', Live.uid, { num, temp: me.temp, r: me.r, warm: me.warm, cold: me.cold, promise: me.promise, at: me.at });
+    } catch (err) { Live.toast(Live.errorText(err), 4000); }
+  }
+
+  /* ---------- 처음 화면 ---------- */
+  function renderHome() {
+    const d = Math.round(me.temp - sessStart);
+    $('thermo-home').innerHTML = TH.svg(me.temp, { label: '내 말 온도<br>', sub: d ? `이번에 ${d > 0 ? '+' : ''}${d}°` : '' });
+    const n = all.filter(TH.valid).length;
+    $('avg').innerHTML = n ? `🖥️ 큰 화면 · 우리 반 <b>${Math.round(avgTemp())}°</b> (${n}명)` : '🖥️ 큰 화면에 우리 반 온도가 모여요';
+    $('go-start').textContent = Object.keys(me.r).length ? '🔥 다시 하기' : '🔥 시작하기';
+    $('go-promise').disabled = !me.warm;
+  }
+  function goHome() { renderHome(); show('s-home'); }
+
+  /* ---------- 한 판: 상황 6개 ---------- */
+  function start() {
+    order = shuffle(SITS.map((x) => x.id)).slice(0, Math.min(ROUND, SITS.length));
+    idx = 0; used = []; sessStart = me.temp; show('s-play'); load();
+  }
+  function mini() {
+    const [f] = TH.lv(me.temp); $('mini').textContent = `${f} ${Math.round(me.temp)}°`; $('mini').style.color = TH.color(me.temp);
+  }
+  function load() {
+    cur = byId(order[idx]); tried = false; chosen = false; $('s-play').classList.remove('chosen');
+    $('prog').innerHTML = order.map((_, k) => `<i class="${k < idx ? 'on' : ''}"></i>`).join('');
+    $('scene').innerHTML = `<div class="em">${esc(cur.em)}</div><div class="tx">${esc(cur.sit)}</div>`;
+    $('opts').innerHTML = shuffle([['cold', cur.cold], ['warm', cur.warm]]).map(([k, t]) =>
+      `<div class="opt"><div class="bubble" data-k="${k}"><span class="who">🗨️</span>${esc(t)}</div>
+       <button class="tbtn pickbtn" data-k="${k}">👉 이 말을 할래요</button></div>`).join('');
+    $('fb').innerHTML = ''; mini(); window.scrollTo(0, 0);
+  }
+  $('opts').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pickbtn'); if (!btn || chosen) return;
+    const k = btn.dataset.k; chosen = true; $('s-play').classList.add('chosen');
+    document.querySelectorAll('#opts .bubble').forEach((b) => { b.classList.remove('warm', 'cold', 'dim'); b.classList.toggle('dim', b.dataset.k !== k); if (b.dataset.k === k) b.classList.add(k); });
+    if (k === 'warm') {
+      me.temp = TH.clamp(me.temp + (tried ? 3 : 6)); me.warm++;
+      if (!tried) me.r[cur.id] = 'w';
+      if (!used.includes(cur.id)) used.push(cur.id);
+      $('fb').innerHTML = `<div class="feedback pop"><div class="face">😊</div><div class="msg">따뜻한 말이에요!<br><span>친구 마음이 포근해졌어요 🌡️⬆</span></div>
+        <button class="tbtn green" id="to-echo">🗣️ 따라 말하기</button></div>`;
+    } else {
+      me.temp = TH.clamp(me.temp - 4); me.cold++;
+      if (!tried) me.r[cur.id] = 'c';
+      tried = true;
+      $('fb').innerHTML = `<div class="feedback pop"><div class="face">😢</div><div class="msg">이 말을 들은 친구 마음은 어떨까요?<br><span>우리 반 온도가 내려갔어요 🥶</span></div>
+        <button class="tbtn" id="retry">🔁 다시 골라 볼까?</button></div>`;
+    }
+    mini(); save();
+    $('fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('fb').addEventListener('click', (e) => {
+    if (e.target.closest('#retry')) {
+      chosen = false; $('s-play').classList.remove('chosen');
+      document.querySelectorAll('#opts .bubble').forEach((b) => b.classList.remove('warm', 'cold', 'dim'));
+      $('fb').innerHTML = ''; window.scrollTo(0, 0);
+    } else if (e.target.closest('#to-echo')) { $('echo-tx').textContent = `"${cur.warm}"`; show('s-echo'); }
+  });
+  $('echo-ok').addEventListener('click', () => {
+    idx++;
+    if (idx >= order.length) { Live.toast('모두 해냈어요! 🎉'); setTimeout(toPromise, 700); }
+    else { show('s-play'); load(); }
+  });
+
+  /* ---------- 말 약속 ---------- */
+  function toPromise() {
+    const ids = used.length ? used : SITS.filter((x) => me.r[x.id] || me.promise === x.id).map((x) => x.id);
+    const list = (ids.length ? ids : SITS.map((x) => x.id)).map(byId);
+    $('plist').innerHTML = list.map((x) => `<button data-p="${x.id}" class="${me.promise === x.id ? 'sel' : ''}">"${esc(x.warm)}"</button>`).join('');
+    show('s-promise');
+  }
+  $('plist').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    me.promise = b.dataset.p; await save();
+    $('poster-tx').textContent = `"${byId(me.promise).warm}"`; show('s-poster');
+  });
+  $('go-start').addEventListener('click', start);
+  $('go-promise').addEventListener('click', toPromise);
+  $('poster-again').addEventListener('click', start);
+
+  /* ---------- 시작 ---------- */
+  (async () => {
+    if (!/^\d{4}$/.test(code || '')) { location.replace(Live.url('index.html')); return; }
+    try {
+      num = await Live.join(code);
+      $('me-tag').hidden = false; $('me-tag').textContent = `${num}번`;
+      Live.watchRoom(code, (r, err) => { if (err || !r) fail(err || 'no-room'); });
+      Live.watch(code, 'thermo', (list) => {
+        if (!list) return;
+        all = list;
+        if (!gotMine) {
+          gotMine = true;
+          const mine = list.find((x) => x.id === Live.uid);
+          if (mine && TH.valid(mine)) me = { temp: TH.clamp(mine.temp), r: mine.r || {}, warm: mine.warm || 0, cold: mine.cold || 0, promise: mine.promise || '', at: mine.at || null };
+          sessStart = me.temp; goHome();
+        } else if (!$('s-home').hidden) renderHome();
+      });
+    } catch (e) { fail(e); }
+  })();
+})();
+</script>
+</body>
+</html>
