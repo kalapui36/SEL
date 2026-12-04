@@ -9,7 +9,7 @@
 const Live = (() => {
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const ROOTS = "sel_rooms";
-  const APPS = ["weather", "tree", "gifts", "thermo"];   // 방을 지울 때 함께 지울 칸
+  const APPS = ["members", "weather", "tree", "gifts", "thermo"];   // 방을 지울 때 함께 지울 칸
   const params = new URLSearchParams(location.search);
   const demo = params.has("demo");
 
@@ -60,6 +60,8 @@ const Live = (() => {
       await loadScript(SDK + "firebase-firestore-compat.js");
       if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
       const auth = firebase.auth();
+      const emu = window.SEL_EMULATOR;   // 시험용 가짜 Firebase(에뮬레이터)에 붙일 때만 씀
+      if (emu) { auth.useEmulator(`http://${emu}:9099`); firebase.firestore().useEmulator(emu, 8080); }
       const user = await new Promise((ok, no) => {
         const off = auth.onAuthStateChanged((u) => {
           if (u) { off(); ok(u); }
@@ -71,6 +73,20 @@ const Live = (() => {
       return fb.uid;
     },
     room: (code) => fb.db.collection(ROOTS).doc(String(code)),
+    /* 진행자 확인: sel_hosts/{내 번호표} 문서가 있으면 진행자 */
+    async isHost() {
+      try { return (await fb.db.collection("sel_hosts").doc(fb.uid).get()).exists; }
+      catch { return false; }
+    },
+    async hostLogin(pin) {
+      try {
+        await fb.db.collection("sel_hosts").doc(fb.uid).set({ pin: String(pin), at: Date.now() });
+        return true;
+      } catch (e) {
+        if (/permission-denied|insufficient/i.test(String(e.code || e.message))) return false;  // 암호가 틀리면 규칙이 막아요
+        throw e;
+      }
+    },
     async createRoom(code, data) {
       const ref = fb.room(code);
       return fb.db.runTransaction(async (tx) => {
@@ -88,15 +104,23 @@ const Live = (() => {
       return fb.room(code).onSnapshot((s) => cb(s.exists ? s.data() : null), (e) => cb(null, e));
     },
     updateRoom: (code, patch) => fb.room(code).update(patch),
+    /* 번호: 각 기기가 '들어온 시각'을 남기고, 나보다 먼저 들어온 사람 수 + 1 이 내 번호.
+       한 칸을 여럿이 동시에 고치지 않아서 30명이 한꺼번에 들어와도 막히지 않아요. */
     async nextNumber(code) {
-      const ref = fb.room(code);
-      return fb.db.runTransaction(async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists) throw new Error("no-room");
-        const n = (snap.data().next || 0) + 1;
-        tx.update(ref, { next: n });
-        return n;
-      });
+      const col = fb.room(code).collection("members");
+      const me = col.doc(fb.uid);
+      let snap = await me.get();
+      if (!snap.exists) {
+        await me.set({ t: firebase.firestore.FieldValue.serverTimestamp() });
+        snap = await me.get({ source: "server" });
+      }
+      const mt = snap.data().t;
+      const before = (a, ida) => a.seconds < mt.seconds || (a.seconds === mt.seconds &&
+        (a.nanoseconds < mt.nanoseconds || (a.nanoseconds === mt.nanoseconds && ida < fb.uid)));
+      const all = await col.get({ source: "server" });
+      let n = 1;
+      all.forEach((d) => { const x = d.data().t; if (d.id !== fb.uid && x && before(x, d.id)) n++; });
+      return n;
     },
     put: (code, app, id, data) => fb.room(code).collection(app).doc(id).set(data),
     del: (code, app, id) => fb.room(code).collection(app).doc(id).delete(),
@@ -150,6 +174,8 @@ const Live = (() => {
       dWrite(all); return true;
     },
     async getRoom(code) { const r = dRead().rooms[code]; return r ? r.doc : null; },
+    async isHost() { try { return sessionStorage.getItem("sel-live-demo-host") === "1"; } catch { return false; } },
+    async hostLogin(pin) { if (!/^\d{4}$/.test(pin)) return false; try { sessionStorage.setItem("sel-live-demo-host", "1"); } catch {} return true; },
     watchRoom: (code, cb) => listen(() => { const r = dRead().rooms[code]; cb(r ? r.doc : null); }),
     async updateRoom(code, patch) {
       const all = dRead(); const r = all.rooms[code]; if (!r) throw new Error("no-room");
@@ -195,12 +221,16 @@ const Live = (() => {
       await api.ready();
       for (let i = 0; i < 12; i++) {
         const code = String(1000 + Math.floor(Math.random() * 9000));
-        const ok = await B.createRoom(code, { owner: B.uid, created: Date.now(), next: 0, settings: { reason: false } });
+        const ok = await B.createRoom(code, { created: Date.now(), settings: { reason: false } });
         if (ok) { api.rememberRoom(code); return code; }
       }
       throw new Error("방 번호를 만들지 못했어요");
     },
     getRoom: (code) => api.ready().then(() => B.getRoom(code)),
+    /* 진행자 암호: 한 번 맞히면 이 브라우저는 계속 진행자예요.
+       암호는 이 코드에 없고 Firebase 보안 규칙 안에만 있어요. */
+    isHost: () => api.ready().then(() => B.isHost()),
+    hostLogin: (pin) => api.ready().then(() => B.hostLogin(pin)),
     watchRoom: (code, cb) => B.watchRoom(code, cb),
     updateRoom: (code, patch) => B.updateRoom(code, patch),
     put: (code, app, id, data) => B.put(code, app, id, data),
@@ -224,7 +254,7 @@ const Live = (() => {
       return n;
     },
 
-    /* 진행자가 만든 방 목록 (이 기기) */
+    /* 이 기기에서 연 방 목록 */
     myRooms: () => store.get(demo ? "sel-live-rooms-demo" : "sel-live-rooms", []),
     rememberRoom(code) {
       const list = api.myRooms().filter((r) => r.code !== code);

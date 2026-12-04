@@ -33,26 +33,36 @@ service cloud.firestore {
     }
 
     // ===== 사회정서 발표회 체험판 (새로 추가) =====
-    // 익명 로그인한 기기만 쓸 수 있고, 각자 자기 기록만 고칠 수 있어요.
-    // 방과 모든 기록을 지우는 건 방을 만든 진행자만 할 수 있어요.
-    match /sel_rooms/{room} {
-      function signedIn() { return request.auth != null; }
-      function roomOwner() { return get(/databases/$(database)/documents/sel_rooms/$(room)).data.owner; }
+    // 참여자: 익명 로그인한 기기마다 자기 기록만 쓰고 고칠 수 있어요.
+    // 진행자: 진행자 암호를 맞힌 기기만 방 만들기·설정·지우기를 할 수 있어요.
+    //         (암호를 바꾸려면 아래 '4021'만 고치고 다시 게시하면 돼요)
+    function signedIn() { return request.auth != null; }
+    function isHost() {
+      return signedIn() && exists(/databases/$(database)/documents/sel_hosts/$(request.auth.uid));
+    }
 
+    match /sel_hosts/{uid} {
+      allow get: if signedIn() && uid == request.auth.uid;
+      allow create, update: if signedIn() && uid == request.auth.uid
+                            && request.resource.data.pin == '4021'
+                            && request.resource.data.keys().hasOnly(['pin', 'at']);
+      allow delete: if signedIn() && uid == request.auth.uid;
+    }
+
+    match /sel_rooms/{room} {
       allow get: if signedIn();
-      allow create: if signedIn() && room.matches('^[0-9]{4}$')
-                    && request.resource.data.owner == request.auth.uid
-                    && request.resource.data.keys().hasOnly(['owner', 'created', 'next', 'settings']);
-      allow update: if signedIn() && (
-                      (resource.data.owner == request.auth.uid
-                        && request.resource.data.owner == resource.data.owner
-                        && request.resource.data.keys().hasOnly(['owner', 'created', 'next', 'settings']))
-                   || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['next'])
-                        && request.resource.data.next == resource.data.next + 1));
-      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if isHost() && room.matches('^[0-9]{4}$')
+                    && request.resource.data.keys().hasOnly(['created', 'settings']);
+      allow update: if isHost() && request.resource.data.keys().hasOnly(['created', 'settings']);
+      allow delete: if isHost();
 
       match /{app}/{doc} {
         allow read: if signedIn();
+        // members: 들어온 시각(번호 정하기용). 한 번 쓰면 못 바꿔요.
+        allow create: if signedIn() && app == 'members' && doc == request.auth.uid
+                    && exists(/databases/$(database)/documents/sel_rooms/$(room))
+                    && request.resource.data.keys().hasOnly(['t'])
+                    && request.resource.data.t == request.time;
         allow create, update: if signedIn()
                     && app in ['weather', 'tree', 'gifts', 'thermo']
                     && (doc == request.auth.uid || doc.matches(request.auth.uid + '_[A-Za-z0-9_-]{1,40}'))
@@ -63,9 +73,8 @@ service cloud.firestore {
                        && request.resource.data.zone in ['red', 'yellow', 'blue', 'green']
                        && request.resource.data.word is string && request.resource.data.word.size() <= 20
                        && request.resource.data.reason is string && request.resource.data.reason.size() <= 60));
-        allow delete: if signedIn() && (doc == request.auth.uid
-                    || doc.matches(request.auth.uid + '_.*')
-                    || roomOwner() == request.auth.uid);
+        allow delete: if (signedIn() && (doc == request.auth.uid || doc.matches(request.auth.uid + '_.*')))
+                    || isHost();
       }
     }
   }
