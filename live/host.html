@@ -108,6 +108,7 @@
     .th-left .deg { font-family: 'Ssurround', sans-serif; font-size: clamp(2.6rem, 5vw, 4.2rem); color: #D9772A; line-height: 1; }
     .th-left .lv { font-family: 'Ssurround', sans-serif; font-size: clamp(1.2rem, 2vw, 1.7rem); line-height: 1.3; }
     .th-left .sess { color: #7A6758; font-size: 1rem; }
+    .th-full { font-family: 'Ssurround', sans-serif; font-size: 1.3rem; color: #D9772A; animation: fade .5s; }
     .th-sits { flex: 1.25; min-width: 0; overflow-y: auto; }
     .sit-row { display: grid; grid-template-columns: 2.6rem 1fr; gap: 4px 10px; padding: 7px 0; border-bottom: 1px dashed #F2DCC4; align-items: center; }
     .sit-row .em { font-size: 2rem; grid-row: span 2; text-align: center; }
@@ -444,13 +445,16 @@
   });
 
   /* ---------- 말의 온도계 결과 ---------- */
-  let thermo = [];
+  let thermo = [], thPrev = null;
   function renderThermo() {
     if (tab !== 'thermo') return;
     const n = thermo.length;
-    const avg = n ? thermo.reduce((s, x) => s + TH.clamp(x.temp), 0) / n : 0;
+    const t = TH.classTemp(thermo);
     const warm = thermo.reduce((s, x) => s + (x.warm || 0), 0);
-    $('th-thermo').innerHTML = TH.svg(avg, { label: '우리 반 ', sub: n ? `${n}명 참여 · 따뜻한 말 ${warm}번` : 'QR을 찍고 시작해 주세요' });
+    $('th-thermo').innerHTML = TH.svg(t, { label: '우리 반 ', sub: n ? `${n}명이 함께 · 따뜻한 말 ${warm}번` : 'QR을 찍고 함께 올려 주세요' })
+      + (t >= TH.MAX ? '<div class="th-full">🎉 온도계가 꽉 찼어요!</div>' : '');
+    if (thPrev !== null && thPrev < 45 && t >= 45) Live.toast('🥰 우리 반이 포근해졌어요!', 3000);
+    thPrev = t;
     const rows = TH.SITS.map((x) => {
       let w = 0, c = 0; thermo.forEach((r) => { if (r.r[x.id] === 'w') w++; else if (r.r[x.id] === 'c') c++; });
       return { x, w, c };
@@ -469,9 +473,9 @@
   }
   $('dl-thermo-csv').addEventListener('click', () => {
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const head = ['번호', '온도', '따뜻한 말 고른 횟수', '차가운 말 고른 횟수', '말 약속', ...TH.SITS.map((x) => x.sit)];
+    const head = ['번호', '올린 온도', '따뜻한 말 고른 횟수', '차가운 말 고른 횟수', '말 약속', ...TH.SITS.map((x) => x.sit)];
     const rows = [head];
-    thermo.slice().sort((a, b) => (a.num || 0) - (b.num || 0)).forEach((r) => rows.push([r.num || '', Math.round(TH.clamp(r.temp)), r.warm || 0, r.cold || 0,
+    thermo.slice().sort((a, b) => (a.num || 0) - (b.num || 0)).forEach((r) => rows.push([r.num || '', TH.gain(r.pts), r.warm || 0, r.cold || 0,
       TH.byId(r.promise) ? TH.byId(r.promise).warm : '', ...TH.SITS.map((x) => (r.r[x.id] === 'w' ? '따뜻한 말' : r.r[x.id] === 'c' ? '차가운 말 먼저' : ''))]));
     download(`말의온도계_체험_${today()}.csv`, new Blob(['\uFEFF' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   });

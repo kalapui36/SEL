@@ -157,26 +157,26 @@
   document.addEventListener('click', (e) => { if (e.target.closest('[data-home]')) goHome(); });
 
   let num = 0, all = [], gotMine = false;
-  // 내 기록: temp 온도, r 상황별 처음 고른 말(w 따뜻 / c 차가움), warm·cold 고른 횟수, promise 말 약속
-  let me = { temp: 0, r: {}, warm: 0, cold: 0, promise: '', at: null };
-  let order = [], idx = 0, cur = null, tried = false, chosen = false, used = [], sessStart = 0;
+  // 내 기록: pts 내가 올린 점수(따뜻 +6/+3, 차가움 -4), r 상황별 처음 고른 말(w 따뜻 / c 차가움), warm·cold 고른 횟수, promise 말 약속
+  let me = { pts: 0, r: {}, warm: 0, cold: 0, promise: '', at: null };
+  let order = [], idx = 0, cur = null, tried = false, chosen = false, used = [];
 
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
-  const avgTemp = () => { const l = all.filter(TH.valid); return l.length ? l.reduce((s, x) => s + TH.clamp(x.temp), 0) / l.length : 0; };
+  // 우리 반 온도: 다른 사람 기록 + 지금 내 기록(저장되기 전에도 바로 보이게)
+  const classT = () => TH.classTemp(all.filter((x) => x.id !== Live.uid).concat([{ ...me, id: Live.uid }]));
 
   async function save() {
     try {
       if (!me.at) me.at = Date.now();
-      await Live.put(code, 'thermo', Live.uid, { num, temp: me.temp, r: me.r, warm: me.warm, cold: me.cold, promise: me.promise, at: me.at });
+      await Live.put(code, 'thermo', Live.uid, { num, pts: me.pts, r: me.r, warm: me.warm, cold: me.cold, promise: me.promise, at: me.at });
     } catch (err) { Live.toast(Live.errorText(err), 4000); }
   }
 
   /* ---------- 처음 화면 ---------- */
   function renderHome() {
-    const d = Math.round(me.temp - sessStart);
-    $('thermo-home').innerHTML = TH.svg(me.temp, { label: '내 말 온도<br>', sub: d ? `이번에 ${d > 0 ? '+' : ''}${d}°` : '' });
-    const n = all.filter(TH.valid).length;
-    $('avg').innerHTML = n ? `🖥️ 큰 화면 · 우리 반 <b>${Math.round(avgTemp())}°</b> (${n}명)` : '🖥️ 큰 화면에 우리 반 온도가 모여요';
+    $('thermo-home').innerHTML = TH.svg(classT(), { label: '우리 반 ', sub: me.pts ? `내가 올린 온도 ${TH.fmtGain(me.pts)}` : '' });
+    const n = all.filter((x) => TH.valid(x) && x.id !== Live.uid).length + (Object.keys(me.r).length ? 1 : 0);
+    $('avg').innerHTML = n ? `🖥️ <b>${n}명</b>이 함께 우리 반 온도를 올리고 있어요` : '🖥️ 모두 함께 우리 반 온도를 올려요';
     $('go-start').textContent = Object.keys(me.r).length ? '🔥 다시 하기' : '🔥 시작하기';
     $('go-promise').disabled = !me.warm;
   }
@@ -185,10 +185,10 @@
   /* ---------- 한 판: 상황 6개 ---------- */
   function start() {
     order = shuffle(SITS.map((x) => x.id)).slice(0, Math.min(ROUND, SITS.length));
-    idx = 0; used = []; sessStart = me.temp; show('s-play'); load();
+    idx = 0; used = []; show('s-play'); load();
   }
   function mini() {
-    const [f] = TH.lv(me.temp); $('mini').textContent = `${f} ${Math.round(me.temp)}°`; $('mini').style.color = TH.color(me.temp);
+    const t = classT(), [f] = TH.lv(t); $('mini').textContent = `${f} 우리 반 ${Math.round(t)}°`; $('mini').style.color = TH.color(t);
   }
   function load() {
     cur = byId(order[idx]); tried = false; chosen = false; $('s-play').classList.remove('chosen');
@@ -204,13 +204,13 @@
     const k = btn.dataset.k; chosen = true; $('s-play').classList.add('chosen');
     document.querySelectorAll('#opts .bubble').forEach((b) => { b.classList.remove('warm', 'cold', 'dim'); b.classList.toggle('dim', b.dataset.k !== k); if (b.dataset.k === k) b.classList.add(k); });
     if (k === 'warm') {
-      me.temp = TH.clamp(me.temp + (tried ? 3 : 6)); me.warm++;
+      me.pts += tried ? 3 : 6; me.warm++;
       if (!tried) me.r[cur.id] = 'w';
       if (!used.includes(cur.id)) used.push(cur.id);
       $('fb').innerHTML = `<div class="feedback pop"><div class="face">😊</div><div class="msg">따뜻한 말이에요!<br><span>친구 마음이 포근해졌어요 🌡️⬆</span></div>
         <button class="tbtn green" id="to-echo">🗣️ 따라 말하기</button></div>`;
     } else {
-      me.temp = TH.clamp(me.temp - 4); me.cold++;
+      me.pts -= 4; me.cold++;
       if (!tried) me.r[cur.id] = 'c';
       tried = true;
       $('fb').innerHTML = `<div class="feedback pop"><div class="face">😢</div><div class="msg">이 말을 들은 친구 마음은 어떨까요?<br><span>우리 반 온도가 내려갔어요 🥶</span></div>
@@ -261,9 +261,10 @@
         if (!gotMine) {
           gotMine = true;
           const mine = list.find((x) => x.id === Live.uid);
-          if (mine && TH.valid(mine)) me = { temp: TH.clamp(mine.temp), r: mine.r || {}, warm: mine.warm || 0, cold: mine.cold || 0, promise: mine.promise || '', at: mine.at || null };
-          sessStart = me.temp; goHome();
+          if (mine && TH.valid(mine)) me = { pts: mine.pts, r: mine.r || {}, warm: mine.warm || 0, cold: mine.cold || 0, promise: mine.promise || '', at: mine.at || null };
+          goHome();
         } else if (!$('s-home').hidden) renderHome();
+        else if (!$('s-play').hidden) mini();
       });
     } catch (e) { fail(e); }
   })();
