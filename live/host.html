@@ -444,7 +444,11 @@
   (async () => {
     try {
       await Live.ready();
-      if (await Live.isHost()) afterLogin();
+      if (await Live.isHost()) { afterLogin(); return; }
+      // 관리자 페이지 카드로 들어왔으면 관리자 암호로 자동 입력
+      let h = null;
+      try { h = JSON.parse(localStorage.getItem('sel-live-handoff') || 'null'); localStorage.removeItem('sel-live-handoff'); } catch {}
+      if (h && h.pin && Date.now() - h.t < 120000 && await Live.hostLogin(h.pin)) { afterLogin(); return; }
       else { $('v-wait').hidden = true; $('v-pin').hidden = false; }
     } catch (e) { showStart(Live.errorText(e)); }
   })();

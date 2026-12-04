@@ -20,6 +20,12 @@
   }
 
   /* ---------- 들어오기 ---------- */
+  /* 발표회 진행 화면: 관리자 암호를 이미 넣었으니 진행자 암호 칸을 자동으로 채워서 들어가게
+     (2분 안에 한 번만 쓰이고 바로 지워져요) */
+  document.getElementById("liveCard").addEventListener("click", () => {
+    try { localStorage.setItem("sel-live-handoff", JSON.stringify({ pin: String(Store.load().pin || ""), t: Date.now() })); } catch {}
+  });
+
   async function enter() {
     $("admin").hidden = false;
     $("bar").hidden = false;
