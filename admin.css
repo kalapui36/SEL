@@ -162,3 +162,20 @@
 .gh-adv label { display: grid; gap: 2px; font-size: .8rem; }
 .btn-main:disabled { opacity: .5; cursor: default; }
 @media (max-width: 560px) { .gh-adv { grid-template-columns: 1fr; } }
+
+/* ---------- 발표회 진행 화면 바로가기 ---------- */
+.live-card {
+  display: flex; align-items: center; gap: 16px;
+  margin: 8px 0 28px; padding: 18px 22px;
+  background: linear-gradient(135deg, #FDE8D7, #FFF1E2);
+  border: 2px solid #F4C9A8; border-radius: var(--radius);
+  text-decoration: none; color: var(--ink);
+  box-shadow: var(--shadow); transition: transform .2s;
+}
+.live-card:hover { transform: translateY(-3px); }
+.live-emoji { font-size: 2.4rem; flex: none; }
+.live-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.live-text b { font-family: "Jua", sans-serif; font-weight: 400; font-size: 1.3rem; }
+.live-text small { color: var(--ink-soft); font-size: .92rem; line-height: 1.5; }
+.live-go { font-family: "Jua", sans-serif; color: var(--accent); flex: none; }
+@media (max-width: 520px) { .live-go { display: none; } }
