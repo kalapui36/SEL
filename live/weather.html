@@ -9,10 +9,10 @@
   <style>
     /* 배경 방울 (방 전체 기록) — 폰에서는 작게 */
     #bubble-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-    .bubble { position: absolute; border-radius: 50%; opacity: .45; display: flex; align-items: center; justify-content: center; text-align: center;
+    .bubble { position: absolute; border-radius: 50%; opacity: .26; display: flex; align-items: center; justify-content: center; text-align: center;
       padding: 4px; line-height: 1.15; transform: translate(-50%, -50%); font-family: 'Ssurround', sans-serif; word-break: keep-all; }
     .bubble.new { animation: pop .5s ease; }
-    @keyframes pop { from { transform: translate(-50%, -50%) scale(0); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: .45; } }
+    @keyframes pop { from { transform: translate(-50%, -50%) scale(0); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: .26; } }
 
     main { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 14px 16px 36px; min-height: 100vh; min-height: 100dvh;
       display: flex; flex-direction: column; align-items: center; text-align: center; }
