@@ -33,7 +33,7 @@ const Live = (() => {
   function errorText(e) {
     const code = String((e && (e.code || e.message)) || e || "");
     if (/operation-not-allowed|admin-restricted|configuration-not-found/.test(code))
-      return "Firebase에서 '익명 로그인'이 아직 꺼져 있어요. 설정 안내 1번을 확인해 주세요.";
+      return "Firebase에서 '익명 로그인'이 아직 꺼져 있어요. 진행자에게 알려 주세요.";
     if (/permission-denied|insufficient permissions/i.test(code))
       return "Firebase 보안 규칙에 막혔어요. 방이 지워졌거나, 설정 안내 2번(보안 규칙)이 아직 반영되지 않았어요.";
     if (/sdk-load/.test(code)) return "Firebase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.";
