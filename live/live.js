@@ -126,7 +126,12 @@ const Live = (() => {
     del: (code, app, id) => fb.room(code).collection(app).doc(id).delete(),
     watch(code, app, cb) {
       return fb.room(code).collection(app).onSnapshot(
-        (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        (snap) => cb(snap.docs.map((d) => {
+          // 서버 시각(Timestamp)은 숫자(ms)로 바꿔서 넘겨요. 아직 저장 중이면 예상 시각으로.
+          const v = d.data({ serverTimestamps: "estimate" });
+          for (const k in v) if (v[k] && typeof v[k].toMillis === "function") v[k] = v[k].toMillis();
+          return { id: d.id, ...v };
+        })),
         (e) => cb(null, e)
       );
     },
@@ -213,6 +218,8 @@ const Live = (() => {
   const api = {
     demo, esc, param, toast, errorText, store,
     get uid() { return B.uid; },
+    /* 저장할 때 '지금 시각' (Firebase는 서버 시각, 연습 모드는 이 기기 시각) */
+    stamp: () => (demo ? Date.now() : firebase.firestore.FieldValue.serverTimestamp()),
 
     ready() { return readyP || (readyP = B.init()); },
 

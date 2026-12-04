@@ -81,6 +81,23 @@
     .entry .m { color: var(--muted); font-size: .85rem; }
     .entry .why { font-size: .95rem; }
 
+    /* 칭찬 씨앗 나무 */
+    .tree-stage { flex: 1; display: flex; gap: 16px; padding: 0 16px 16px; min-height: 0; }
+    .tree-stage .treebox { flex: 1; min-width: 0; background: linear-gradient(#EAF6FF 0%, #FFF8EF 70%); border: 4px solid #F2DCC4; border-radius: 28px; overflow: hidden; }
+    .treebox svg text { font-family: 'Ssurround', sans-serif; }
+    .treebox .leaf { cursor: pointer; }
+    .leaf.new { animation: grow 1.1s ease; }
+    @keyframes grow { 0% { transform: scale(0); } 60% { transform: scale(1.4); } 100% { transform: scale(1); } }
+    .tree-side { width: min(320px, 28vw); display: flex; flex-direction: column; gap: 12px; color: #4A3A2E; }
+    .t-stats { background: #fff; border-radius: 20px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.05); font-size: 1rem; color: #7A6758; }
+    .t-stats b { font-family: 'Ssurround', sans-serif; font-weight: 400; font-size: 2.2rem; color: #4A3A2E; display: block; line-height: 1.1; }
+    .legend { display: flex; flex-direction: column; gap: 6px; font-size: .95rem; }
+    .legend .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: -3px; margin-right: 6px; }
+    .t-info { background: #fff; border: 3px solid #F2DCC4; border-radius: 18px; padding: 12px 14px; min-height: 84px; font-size: 1.05rem; line-height: 1.5; }
+    .t-feed { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+    .t-feed div { background: rgba(255,255,255,.8); border-radius: 12px; padding: 6px 10px; font-size: .92rem; animation: fade .4s; }
+    @media (max-width: 900px) { .tree-stage { flex-direction: column; } .tree-side { width: 100%; } }
+
     .soon { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 1.3rem; z-index: 2; }
 
     /* 큰 QR / 관리 창 */
@@ -150,7 +167,7 @@
   <div class="bar">
     <nav class="tabs" id="tabs">
       <button data-tab="weather" class="on">☁️ 우리 반 감정 날씨</button>
-      <button data-tab="tree" disabled>🌳 칭찬 씨앗 나무 <small>준비 중</small></button>
+      <button data-tab="tree">🌳 칭찬 씨앗 나무</button>
       <button data-tab="thermo" disabled>🌡️ 말의 온도계 <small>준비 중</small></button>
     </nav>
     <span class="sp"></span>
@@ -178,6 +195,21 @@
     <div class="tiles" id="w-tiles"></div>
     <div class="top-words" id="w-top"></div>
   </div>
+
+  <!-- 칭찬 씨앗 나무 -->
+  <div class="tree-stage" id="stage-tree" hidden>
+    <div class="treebox" id="t-tree"></div>
+    <aside class="tree-side">
+      <div class="t-stats" id="t-stats"></div>
+      <div class="legend">
+        <div><span class="dot" style="background:#9ED17F"></span>내가 고른 강점 잎</div>
+        <div><span class="dot" style="background:#F7B3BB"></span>친구가 선물한 칭찬 잎</div>
+        <div><span class="dot" style="background:#E0B98A"></span>자라나는 씨앗(뿌리)</div>
+      </div>
+      <div class="t-info" id="t-info">잎을 눌러 보세요!</div>
+      <div class="t-feed" id="t-feed"></div>
+    </aside>
+  </div>
 </section>
 
 <!-- 큰 QR -->
@@ -204,6 +236,13 @@
         <span><b>'왜 그런 마음이 들었어요?' 한 줄 쓰기</b><br><span class="hint">켜면 낱말을 고른 뒤 이유를 한 줄 쓰는 화면이 나와요. 💬 버튼으로 이유를 모아 볼 수 있어요.</span></span></label>
     </section>
     <section>
+      <h3>🌳 칭찬 씨앗 나무</h3>
+      <div class="row" style="justify-content:flex-start">
+        <button class="btn" id="dl-tree-png">🖼️ 우리 반 나무 그림</button>
+        <button class="btn" id="dl-tree-csv">📊 칭찬 목록 (엑셀용 CSV)</button>
+      </div>
+    </section>
+    <section>
       <h3>💾 결과 내려받기</h3>
       <div class="row" style="justify-content:flex-start">
         <button class="btn" id="dl-weather-csv">📊 감정 날씨 (엑셀용 CSV)</button>
@@ -226,6 +265,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="live.js"></script>
 <script src="weather-data.js"></script>
+<script src="tree-data.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -285,9 +325,75 @@
         weather = (list || []).filter(W.valid);
         renderWeather();
       }));
+      offs.push(Live.watch(c, 'tree', (list, err) => {
+        if (err) return;
+        students = T.label((list || []).filter(T.validS)); renderTree();
+      }));
+      offs.push(Live.watch(c, 'gifts', (list, err) => {
+        if (err) return;
+        gifts = (list || []).filter((g) => typeof g.to === 'string' && T.STR[g.s]); renderTree();
+      }));
+      setTab(tab);
       if (fresh) $('ov-qr').hidden = false;
     } catch (e) { showStart(Live.errorText(e)); }
   }
+
+  /* ---------- 탭 ---------- */
+  let tab = 'weather';
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    const w = t === 'weather';
+    $('stage-weather').hidden = !w; $('stats-weather').hidden = !w; $('stage-tree').hidden = t !== 'tree';
+    $('btn-reasons').hidden = !(w && room && room.settings && room.settings.reason);
+    if (w) renderWeather(); else if (t === 'tree') renderTree();
+  }
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b && !b.disabled) setTab(b.dataset.tab); });
+
+  /* ---------- 칭찬 씨앗 나무 결과 ---------- */
+  let students = [], gifts = [];
+  const tSeen = new Set(); let tFirst = true;
+  function renderTree() {
+    if (tab !== 'tree') return;
+    const keys = T.svg(students, gifts).keys, fresh = new Set();
+    if (!tFirst) keys.forEach((k) => { if (!tSeen.has(k)) fresh.add(k); });
+    keys.forEach((k) => tSeen.add(k)); tFirst = false;
+    const r = T.svg(students, gifts, { fresh });
+    $('t-tree').innerHTML = r.html;
+    $('t-stats').innerHTML = `<b>잎 ${r.leaves}장</b>친구 ${students.length}명 · 칭찬 선물 ${gifts.length}개`;
+    const byId = Object.fromEntries(students.map((s) => [s.id, s]));
+    const ev = [
+      ...students.map((s) => ({ at: s.at || 0, h: `🌱 ${Live.esc(s.tag)} ${Live.esc(s.name)}${T.josa(T.nm(s.c), '이', '가')} 나무에 달렸어요` })),
+      ...gifts.map((g) => { const f = byId[g.from], to = byId[g.to]; return to ? { at: g.at || 0, h: `💌 ${Live.esc(f ? f.tag : '친구')} → ${Live.esc(to.tag)} "${T.STR[g.s][2]}!"` } : null; }).filter(Boolean),
+    ].sort((a, b) => b.at - a.at).slice(0, 8);
+    $('t-feed').innerHTML = ev.map((e) => `<div>${e.h}</div>`).join('');
+  }
+  $('t-tree').addEventListener('click', (e) => { const g = e.target.closest('[data-info]'); if (g) $('t-info').textContent = g.dataset.info; });
+
+  $('dl-tree-png').addEventListener('click', () => {
+    const svgText = T.svg(students, gifts).html.replace('width="100%" height="100%"', 'width="2000" height="1440"');
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = 2000; cv.height = 1600;
+      const g = cv.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 0, 1440); grd.addColorStop(0, '#EAF6FF'); grd.addColorStop(.7, '#FFF8EF');
+      g.fillStyle = grd; g.fillRect(0, 0, 2000, 1600);
+      g.drawImage(img, 0, 0, 2000, 1440);
+      g.fillStyle = '#4A3A2E'; g.font = '56px Ssurround, sans-serif'; g.textAlign = 'center';
+      g.fillText(`🌳 칭찬 씨앗 나무 · 친구 ${students.length}명 · 칭찬 선물 ${gifts.length}개`, 1000, 1530);
+      cv.toBlob((b) => download(`칭찬씨앗나무_체험_${today()}.png`, b), 'image/png');
+    };
+    img.onerror = () => Live.toast('그림을 만들지 못했어요. 다시 눌러 주세요.');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+  });
+  $('dl-tree-csv').addEventListener('click', () => {
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const byId = Object.fromEntries(students.map((s) => [s.id, s]));
+    const rows = [['동물', '번호', '잘하는 것 1', '잘하는 것 2', '자라나는 씨앗', '받은 칭찬']];
+    students.slice().sort((a, b) => (a.num || 0) - (b.num || 0)).forEach((s) => rows.push([s.name, s.num || '', T.STR[s.str[0]][1], T.STR[s.str[1]][1], T.GROW[s.grow][1],
+      gifts.filter((g) => g.to === s.id).map((g) => `${byId[g.from] ? byId[g.from].name : '친구'}: ${T.STR[g.s][1]}`).join(' / ')]));
+    download(`칭찬씨앗나무_체험_${today()}.csv`, new Blob(['\uFEFF' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  });
 
   /* ---------- 감정 날씨 결과 ---------- */
   function bubbleScale() {
@@ -295,6 +401,7 @@
     return Math.max(.6, Math.min(1.7, Math.min(st.clientWidth / 1100, st.clientHeight / 620)));
   }
   function renderWeather() {
+    if (tab !== 'weather') return;   // 숨긴 화면은 크기가 0이라 그리지 않아요 (탭을 열 때 다시 그림)
     W.renderBubbles($('bubbles'), weather, bubbleScale(), true);
     $('stage-title').hidden = weather.length > 0;
     $('w-count').textContent = weather.length;
@@ -329,7 +436,7 @@
   function syncSettings() {
     const on = !!(room && room.settings && room.settings.reason);
     $('set-reason').checked = on;
-    $('btn-reasons').hidden = !on;
+    $('btn-reasons').hidden = !on || tab !== 'weather';
     if (!on) $('reasons').hidden = true;
   }
 

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>칭찬 씨앗 나무</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>" />
+  <link rel="stylesheet" href="live.css" />
+  <style>
+    /* 원래 앱(칭찬 씨앗 나무)의 따뜻한 색 */
+    :root { --cream: #FFF8EF; --paper: #fff; --line: #F2DCC4; --ink: #4A3A2E; --ink2: #7A6758;
+      --orange: #F29E4C; --orange-d: #D9772A; --orange-l: #FFE7CF; --green: #7BB661; --green-d: #4F8F3A; --pink: #F3A0A8;
+      --shadow: 0 5px 0 rgba(122,90,60,.12); }
+    body { background: var(--cream); color: var(--ink); }
+    main { max-width: 720px; margin: 0 auto; padding: 12px 14px 32px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .top { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .top h1 { font-size: clamp(1.25rem, 5.8vw, 2rem); margin: 0; flex: 1; }
+    .top .side { width: 40px; flex: none; text-align: left; }
+    .home-link { display: inline-grid; place-items: center; width: 40px; height: 40px; font-size: 1.2rem; color: var(--ink2); text-decoration: none; background: #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+    .me-tag { font-family: 'Ssurround', sans-serif; background: var(--orange-l); border-radius: 999px; padding: 4px 12px; font-size: .95rem; white-space: nowrap; }
+
+    .screen { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fade .3s ease; }
+    .q { font-family: 'Ssurround', sans-serif; font-size: clamp(1.3rem, 6vw, 1.9rem); line-height: 1.35; margin: 0; }
+    .sub { color: var(--ink2); font-size: 1rem; margin: -4px 0 0; }
+    .grid { display: grid; gap: 10px; width: 100%; }
+    .g4 { grid-template-columns: repeat(4, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g2 { grid-template-columns: repeat(2, 1fr); }
+    @media (min-width: 600px) { .g4 { grid-template-columns: repeat(6, 1fr); } .g3 { grid-template-columns: repeat(4, 1fr); } }
+    .card { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: 20px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 4px; cursor: pointer; box-shadow: var(--shadow); text-align: center; color: var(--ink); font: inherit; min-height: 84px; }
+    .card:active { transform: scale(.96); }
+    .card .em { font-size: 2.3rem; line-height: 1; }
+    .card .tx { font-family: 'Ssurround', sans-serif; font-size: .98rem; line-height: 1.25; word-break: keep-all; }
+    .card.sel { border-color: var(--orange); background: var(--orange-l); }
+    .card.used { opacity: .35; pointer-events: none; }
+    .card .cnt { position: absolute; top: 4px; right: 6px; font-size: .7rem; background: var(--orange); color: #fff; border-radius: 999px; padding: 1px 6px; }
+    .g2 .card { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 12px; min-height: 64px; text-align: left; }
+    .g2 .card .em { font-size: 2rem; }
+
+    .tbtn { border: 0; border-radius: 20px; padding: 15px 22px; font-size: 1.25rem; cursor: pointer; box-shadow: var(--shadow); background: var(--orange); color: #fff;
+      font-family: 'Ssurround', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .tbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(122,90,60,.12); }
+    .tbtn.green { background: var(--green); } .tbtn.soft { background: #fff; color: var(--ink); border: 3px solid var(--line); }
+    .tbtn:disabled { opacity: .4; }
+    .stack { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .stick { position: sticky; bottom: 10px; z-index: 3; }
+
+    .bigsay { font-family: 'Ssurround', sans-serif; font-size: clamp(1.4rem, 6.5vw, 2rem); line-height: 1.5; background: #fff; border: 4px solid var(--pink);
+      border-radius: 28px; padding: 22px 18px; box-shadow: var(--shadow); width: 100%; animation: pop .5s ease; }
+    @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+    .mine { background: #fff; border: 3px solid var(--line); border-radius: 22px; padding: 14px; width: 100%; font-family: 'Ssurround', sans-serif; font-size: 1.15rem; line-height: 1.5; }
+    .treebox { width: 100%; aspect-ratio: 1000 / 720; background: linear-gradient(#EAF6FF 0%, #FFF8EF 70%); border: 3px solid var(--line); border-radius: 22px; overflow: hidden; }
+    .treebox svg text { font-family: 'Ssurround', sans-serif; }
+    .leaf.new { animation: grow 1s ease; }
+    @keyframes grow { 0% { transform: scale(0); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+    .info { font-size: .95rem; color: var(--ink2); min-height: 1.5em; }
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <span class="side"><a class="home-link" id="home-link" href="index.html" aria-label="앱 목록으로" title="앱 목록으로">←</a></span>
+    <h1>🌳 칭찬 씨앗 나무</h1>
+    <span class="me-tag" id="me-tag" hidden></span>
+  </header>
+
+  <section class="screen" id="s-wait"><p class="sub" style="margin-top:20vh">들어가는 중이에요…</p></section>
+  <section class="screen" id="s-err" hidden><p class="err" id="err-msg"></p><a class="tbtn soft" id="err-home" href="index.html">처음 화면으로</a></section>
+
+  <!-- 처음 화면 -->
+  <section class="screen" id="s-home" hidden>
+    <p class="q">우리 반 나무에<br>칭찬 씨앗을 심어요!</p>
+    <div class="mine" id="mine" hidden></div>
+    <div class="stack">
+      <button class="tbtn" id="go-intro"><span>🌱</span><span id="intro-label">나를 소개해요</span></button>
+      <button class="tbtn green" id="go-gift"><span>🎁</span>친구에게 씨앗 선물</button>
+    </div>
+    <div class="treebox" id="tree"></div>
+    <p class="info" id="leaf-info">잎을 눌러 보세요!</p>
+    <a class="tbtn soft" id="go-list" href="index.html" style="width:100%">다른 앱 하기</a>
+  </section>
+
+  <!-- 나 소개 1: 동물 -->
+  <section class="screen" id="s-char" hidden>
+    <p class="q">나를 나타낼 친구를 골라요</p>
+    <p class="sub">이름 대신 동물 친구로 나를 소개해요<br>같은 동물을 골라도 괜찮아요. 번호가 붙어요.</p>
+    <div class="grid g4" id="char-grid"></div>
+    <button class="tbtn soft" data-home>◀ 처음으로</button>
+  </section>
+
+  <!-- 나 소개 2: 잘하는 것 2개 -->
+  <section class="screen" id="s-str" hidden>
+    <p class="q" id="str-q"></p>
+    <div class="grid g2" id="str-grid"></div>
+    <div class="stack stick">
+      <button class="tbtn" id="str-next" disabled>이거예요 👍</button>
+      <button class="tbtn soft" id="str-back">◀ 처음부터 다시</button>
+    </div>
+  </section>
+
+  <!-- 나 소개 3: 자라나는 씨앗 -->
+  <section class="screen" id="s-grow" hidden>
+    <p class="q">아직은 서툴지만<br><b style="color:var(--green-d);font-weight:400">자라나고 있는 씨앗</b> 하나를 골라요</p>
+    <p class="sub">괜찮아요! 씨앗은 뿌리에서 천천히 자라요 🌱</p>
+    <div class="grid g2" id="grow-grid"></div>
+  </section>
+
+  <!-- 나 소개 끝 -->
+  <section class="screen" id="s-done" hidden>
+    <div class="bigsay" id="done-say"></div>
+    <p class="sub">큰 화면 나무에 내 잎이 달렸어요! 🍃</p>
+    <div class="stack">
+      <button class="tbtn green" id="done-gift">🎁 친구에게 씨앗 선물</button>
+      <button class="tbtn soft" data-home>🌳 우리 반 나무 보기</button>
+    </div>
+  </section>
+
+  <!-- 선물 1: 누구에게 -->
+  <section class="screen" id="s-to" hidden>
+    <p class="q">누구에게 씨앗을 선물할까요?</p>
+    <div class="grid g4" id="to-grid"></div>
+    <p class="sub" id="to-empty" hidden>아직 나무에 다른 친구가 없어요.<br>조금만 기다려 주세요!</p>
+    <button class="tbtn soft" data-home>◀ 처음으로</button>
+  </section>
+
+  <!-- 선물 2: 무엇을 잘하나요 -->
+  <section class="screen" id="s-what" hidden>
+    <p class="q"><span id="to-em"></span> 친구는 무엇을 잘하나요?</p>
+    <div class="grid g2" id="gift-grid"></div>
+    <button class="tbtn soft" id="what-back">◀ 다른 친구 고르기</button>
+  </section>
+
+  <!-- 선물 끝 -->
+  <section class="screen" id="s-giftdone" hidden>
+    <div class="bigsay" id="gift-say"></div>
+    <p class="sub">친구에게 직접 한 번 더 말해 주세요! 💬</p>
+    <div class="stack">
+      <button class="tbtn" id="gift-again">🎁 또 선물하기</button>
+      <button class="tbtn soft" data-home>🌳 우리 반 나무 보기</button>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script src="tree-data.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const { CHARS, STR, GROW, nm, esc } = T;
+  const code = Live.param('room');
+  if (Live.demo) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">연습 모드</div>');
+  ['home-link', 'err-home', 'go-list'].forEach((id) => ($(id).href = Live.url('index.html', code)));
+
+  const SCREENS = ['s-wait', 's-err', 's-home', 's-char', 's-str', 's-grow', 's-done', 's-to', 's-what', 's-giftdone'];
+  function show(id) { SCREENS.forEach((s) => ($(s).hidden = s !== id)); window.scrollTo(0, 0); }
+  function fail(e) { $('err-msg').textContent = Live.errorText(e); show('s-err'); }
+
+  let num = 0, students = [], gifts = [], cur = {}, busy = false;
+  const meS = () => students.find((s) => s.id === Live.uid);
+  const seen = new Set(); let first = true;
+
+  /* ---------- 처음 화면 ---------- */
+  function renderHome() {
+    const me = meS();
+    $('me-tag').hidden = !me; if (me) $('me-tag').textContent = `나는 ${me.tag}`;
+    $('mine').hidden = !me;
+    if (me) {
+      const got = gifts.filter((g) => g.to === me.id).length;
+      $('mine').innerHTML = `${esc(T.sayMe(me))}<br><span style="color:var(--green-d)">${GROW[me.grow][0]} '${GROW[me.grow][1]}' 씨앗도 키우고 있어요</span>` +
+        (got ? `<br><span style="color:#D45D6C">💌 받은 칭찬 ${got}개</span>` : '');
+    }
+    $('intro-label').textContent = me ? '나를 다시 소개해요' : '나를 소개해요';
+    $('go-gift').disabled = !me;
+    renderTree();
+  }
+  function renderTree() {
+    const fresh = new Set();
+    const r0 = T.svg(students, gifts);
+    if (!first) r0.keys.forEach((k) => { if (!seen.has(k)) fresh.add(k); });
+    const r = T.svg(students, gifts, { fresh });
+    r.keys.forEach((k) => seen.add(k)); first = false;
+    $('tree').innerHTML = r.html;
+  }
+  $('tree').addEventListener('click', (e) => { const g = e.target.closest('[data-info]'); if (g) $('leaf-info').textContent = g.dataset.info; });
+  document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('s-home'); }));
+
+  /* ---------- 나 소개 ---------- */
+  $('go-intro').addEventListener('click', () => {
+    cur = { str: [] };
+    const cnt = {}; students.filter((s) => s.id !== Live.uid).forEach((s) => (cnt[s.c] = (cnt[s.c] || 0) + 1));
+    $('char-grid').innerHTML = CHARS.map(([e, n]) =>
+      `<button class="card" data-c="${e}">${cnt[e] ? `<span class="cnt">${cnt[e]}명</span>` : ''}<span class="em">${e}</span><span class="tx">${n}</span></button>`).join('');
+    show('s-char');
+  });
+  $('char-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    cur = { c: b.dataset.c, str: [], pend: null };
+    renderStr(); show('s-str');
+  });
+  function renderStr() {
+    const k = cur.str.length; cur.pend = null;
+    $('str-q').innerHTML = k === 0
+      ? `${cur.c} 내가 잘하는 것 <b style="color:var(--orange-d);font-weight:400">하나</b>를 골라요`
+      : `${cur.c} <b style="color:var(--orange-d);font-weight:400">하나 더!</b> 또 잘하는 것을 골라요<br><span class="me-tag" style="font-size:.9rem">✅ 첫 번째: ${STR[cur.str[0]][0]} ${STR[cur.str[0]][1]}</span>`;
+    $('str-grid').innerHTML = STR.map(([em, t], i) =>
+      `<button class="card ${cur.str.includes(i) ? 'used' : ''}" data-i="${i}"><span class="em">${em}</span><span class="tx">${t}</span></button>`).join('');
+    $('str-back').hidden = !k;
+    $('str-next').disabled = true;
+  }
+  $('str-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    document.querySelectorAll('#str-grid .card').forEach((c) => c.classList.remove('sel'));
+    b.classList.add('sel'); cur.pend = Number(b.dataset.i); $('str-next').disabled = false;
+  });
+  $('str-next').addEventListener('click', () => {
+    if (cur.pend == null) return;
+    cur.str.push(cur.pend);
+    if (cur.str.length >= 2) {
+      $('grow-grid').innerHTML = GROW.map(([e, t], i) => `<button class="card" data-g="${i}"><span class="em">${e}</span><span class="tx">${t}</span></button>`).join('');
+      show('s-grow');
+    } else { Live.toast('좋아요! 하나 더 골라 볼까요? 👍', 1500); renderStr(); window.scrollTo(0, 0); }
+  });
+  $('str-back').addEventListener('click', () => { cur.str = []; renderStr(); });
+
+  $('grow-grid').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-g]'); if (!b || busy) return;
+    busy = true;
+    try {
+      const me = meS();
+      // 같은 동물을 다시 고르면 처음 고른 순서(번호)를 지켜요
+      const at = me && me.c === cur.c ? me.at : Live.stamp();
+      await Live.put(code, 'tree', Live.uid, { num, c: cur.c, str: cur.str, grow: Number(b.dataset.g), at });
+      await new Promise((r) => setTimeout(r, 300));   // 내 번호(①②)가 정해질 때까지 잠깐
+      const m = meS() || { tag: cur.c, str: cur.str };
+      $('done-say').innerHTML = `${esc(m.tag)} 나는 <span style="color:var(--orange-d)">${STR[cur.str[0]][3]}</span>,<br><span style="color:var(--orange-d)">${STR[cur.str[1]][1]}</span>!<br>` +
+        `<span style="font-size:.8em;color:var(--green-d)">${GROW[b.dataset.g][0]} '${GROW[b.dataset.g][1]}' 씨앗도 키우고 있어요</span>`;
+      show('s-done');
+    } catch (err) { Live.toast(Live.errorText(err), 4000); }
+    finally { busy = false; }
+  });
+
+  /* ---------- 칭찬 선물 ---------- */
+  function startGift() {
+    const others = students.filter((s) => s.id !== Live.uid).sort((a, b) => CHARS.findIndex((v) => v[0] === a.c) - CHARS.findIndex((v) => v[0] === b.c) || a.k - b.k);
+    $('to-grid').innerHTML = others.map((s) => `<button class="card" data-to="${esc(s.id)}"><span class="em">${s.c}</span><span class="tx">${esc(s.name)}</span></button>`).join('');
+    $('to-empty').hidden = others.length > 0;
+    show('s-to');
+  }
+  $('go-gift').addEventListener('click', startGift);
+  $('done-gift').addEventListener('click', startGift);
+  $('gift-again').addEventListener('click', startGift);
+  $('what-back').addEventListener('click', startGift);
+  $('to-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-to]'); if (!b) return;
+    cur.to = b.dataset.to;
+    const s = students.find((x) => x.id === cur.to);
+    $('to-em').textContent = s ? s.tag : '';
+    $('gift-grid').innerHTML = STR.map(([em, t], i) => `<button class="card" data-s="${i}"><span class="em">${em}</span><span class="tx">${t}</span></button>`).join('');
+    show('s-what');
+  });
+  $('gift-grid').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-s]'); if (!b || busy) return;
+    busy = true;
+    try {
+      const si = Number(b.dataset.s), me = meS(), to = students.find((x) => x.id === cur.to);
+      const id = Live.uid + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await Live.put(code, 'gifts', id, { from: Live.uid, to: cur.to, s: si, at: Live.stamp() });
+      $('gift-say').innerHTML = `${esc(me ? me.tag : '')} 💌 ${esc(to ? to.tag : '')}<br>"${esc(T.sayGift(to ? to.name : '친구', si))}"`;
+      show('s-giftdone');
+    } catch (err) { Live.toast(Live.errorText(err), 4000); }
+    finally { busy = false; }
+  });
+
+  /* ---------- 시작 ---------- */
+  (async () => {
+    if (!/^\d{4}$/.test(code || '')) { location.replace(Live.url('index.html')); return; }
+    try {
+      num = await Live.join(code);
+      let gotS = false;
+      Live.watchRoom(code, (r, err) => { if (err || !r) fail(err || 'no-room'); });
+      Live.watch(code, 'tree', (list) => {
+        if (!list) return;
+        students = T.label(list.filter(T.validS));
+        const me = meS(); $('me-tag').hidden = !me; if (me) $('me-tag').textContent = `나는 ${me.tag}`;
+        if (!gotS) { gotS = true; renderHome(); show('s-home'); }
+        else if (!$('s-home').hidden) renderHome();
+      });
+      Live.watch(code, 'gifts', (list) => {
+        if (!list) return;
+        gifts = list.filter((g) => typeof g.to === 'string' && STR[g.s]);
+        if (!$('s-home').hidden) renderHome();
+      });
+    } catch (e) { fail(e); }
+  })();
+})();
+</script>
+</body>
+</html>
