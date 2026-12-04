@@ -1,0 +1,59 @@
+/* 발표회 체험판 공통 모양 — 원래 앱(우리 반 감정 날씨)의 색과 글꼴을 그대로 가져왔어요 */
+@font-face { font-family: 'Ssurround'; src: url(fonts/Ssurround.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Gowun'; src: url(fonts/Gowun.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --bg1: #EEF4FF; --bg2: #FDF6EC; --ink: #1F2937; --muted: #6B7280; --card: #fff;
+  --line: #E5E7EB; --soft: #F1F5F9; --accent: #4F46E5; --accent-d: #4338CA; --warn: #B45309;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: 'Gowun', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  color: var(--ink); background: linear-gradient(160deg, var(--bg1), var(--bg2)); min-height: 100vh; min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent; word-break: keep-all;
+  -webkit-text-size-adjust: 100%;
+}
+button { font-family: inherit; }
+[hidden] { display: none !important; }
+
+h1, h2, h3, .prompt, .who, .btn, .chosen, .keys button, .num-display, .tile, .app-btn .nm, .code-big, .me, .note, .party {
+  font-family: 'Ssurround', 'Gowun', 'Malgun Gothic', sans-serif; font-weight: 400;
+}
+
+.card { background: var(--card); border-radius: 20px; box-shadow: 0 8px 24px rgba(31,41,55,.08); padding: 20px; }
+.btn { border: none; border-radius: 14px; padding: 12px 22px; font-size: 1.1rem; cursor: pointer; background: #E5E7EB; color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.big { font-size: 1.4rem; padding: 16px 34px; border-radius: 18px; }
+.btn.small { font-size: .9rem; padding: 8px 14px; border-radius: 10px; }
+.btn.danger { background: #FEE2E2; color: #B91C1C; }
+.btn.danger.armed { background: #DC2626; color: #fff; }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hint { color: var(--muted); font-size: .92rem; margin: 0; }
+.err { background: #FEE2E2; color: #991B1B; border-radius: 14px; padding: 12px 16px; font-weight: 700; text-align: center; }
+.notice { background: #FEF3C7; color: #92400E; border-radius: 12px; padding: 8px 14px; font-size: .92rem; text-align: center; }
+
+/* 숫자 자판 (방 번호·내 번호) */
+.pad { width: 100%; max-width: 340px; }
+.num-display { font-size: 3rem; text-align: center; border-bottom: 3px solid var(--accent); padding: 2px 0 8px; margin-bottom: 10px; min-height: 1.5em; letter-spacing: .08em; }
+.num-display.empty { color: #CBD5E1; }
+.msg { color: #DC2626; font-weight: 700; min-height: 1.5em; margin: 0 0 8px; text-align: center; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.keys button { font-size: 1.8rem; min-height: 64px; border: none; border-radius: 14px; background: var(--soft); color: var(--ink); cursor: pointer; }
+.keys button:active { transform: scale(.96); background: #E2E8F0; }
+.keys button:disabled { opacity: .35; cursor: default; transform: none; }
+.keys .ok { background: var(--accent); color: #fff; font-size: 1.4rem; }
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+
+.demo-flag { position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 30; background: #111827; color: #fff; font-size: .75rem; padding: 4px 10px; border-radius: 999px; opacity: .75; pointer-events: none; }
+
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #111827; color: #fff; padding: 12px 20px;
+  border-radius: 12px; font-weight: 700; opacity: 0; transition: all .25s; z-index: 60; pointer-events: none; max-width: 90vw; text-align: center; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

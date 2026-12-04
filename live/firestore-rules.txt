@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== 나무 길 보드게임 (기존 규칙 그대로) =====
+    match /sets/{id} {
+      allow read, write: if true;
+    }
+    match /classes/{id} {
+      allow read, write: if true;
+      match /avatars/{aid} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.img is string
+                              && request.resource.data.img.size() < 200000;
+      }
+    }
+    match /rooms/{room} {
+      allow read, delete: if room.matches('^[0-9]{4,6}$');
+      allow create, update: if room.matches('^[0-9]{4,6}$')
+                            && request.resource.data.keys().size() < 40;
+      match /rolls/{r} {
+        allow read, delete: if true;
+        allow create: if request.resource.data.team is int
+                      && request.resource.data.value is int
+                      && request.resource.data.value >= 1 && request.resource.data.value <= 6;
+      }
+      match /gifts/{gift} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.img is string
+                              && request.resource.data.img.size() < 400000
+                              && request.resource.data.team is int;
+      }
+    }
+
+    // ===== 사회정서 발표회 체험판 (새로 추가) =====
+    // 익명 로그인한 기기만 쓸 수 있고, 각자 자기 기록만 고칠 수 있어요.
+    // 방과 모든 기록을 지우는 건 방을 만든 진행자만 할 수 있어요.
+    match /sel_rooms/{room} {
+      function signedIn() { return request.auth != null; }
+      function roomOwner() { return get(/databases/$(database)/documents/sel_rooms/$(room)).data.owner; }
+
+      allow get: if signedIn();
+      allow create: if signedIn() && room.matches('^[0-9]{4}$')
+                    && request.resource.data.owner == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['owner', 'created', 'next', 'settings']);
+      allow update: if signedIn() && (
+                      (resource.data.owner == request.auth.uid
+                        && request.resource.data.owner == resource.data.owner
+                        && request.resource.data.keys().hasOnly(['owner', 'created', 'next', 'settings']))
+                   || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['next'])
+                        && request.resource.data.next == resource.data.next + 1));
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      match /{app}/{doc} {
+        allow read: if signedIn();
+        allow create, update: if signedIn()
+                    && app in ['weather', 'tree', 'gifts', 'thermo']
+                    && (doc == request.auth.uid || doc.matches(request.auth.uid + '_[A-Za-z0-9_-]{1,40}'))
+                    && exists(/databases/$(database)/documents/sel_rooms/$(room))
+                    && request.resource.data.keys().size() <= 20
+                    && (app != 'weather' || (
+                          request.resource.data.num is int
+                       && request.resource.data.zone in ['red', 'yellow', 'blue', 'green']
+                       && request.resource.data.word is string && request.resource.data.word.size() <= 20
+                       && request.resource.data.reason is string && request.resource.data.reason.size() <= 60));
+        allow delete: if signedIn() && (doc == request.auth.uid
+                    || doc.matches(request.auth.uid + '_.*')
+                    || roomOwner() == request.auth.uid);
+      }
+    }
+  }
+}

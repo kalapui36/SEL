@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>우리 반 감정 날씨</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>" />
+  <link rel="stylesheet" href="live.css" />
+  <style>
+    /* 배경 방울 (방 전체 기록) — 폰에서는 작게 */
+    #bubble-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bubble { position: absolute; border-radius: 50%; opacity: .45; display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 4px; line-height: 1.15; transform: translate(-50%, -50%); font-family: 'Ssurround', sans-serif; word-break: keep-all; }
+    .bubble.new { animation: pop .5s ease; }
+    @keyframes pop { from { transform: translate(-50%, -50%) scale(0); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: .45; } }
+
+    main { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 14px 16px 36px; min-height: 100vh; min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
+    .top h1 { font-size: clamp(1.2rem, 5.6vw, 2.2rem); margin: 0; flex: 1; }
+    .top .side { width: 40px; flex: none; text-align: left; }
+    .home-link { display: inline-grid; place-items: center; width: 40px; height: 40px; font-size: 1.2rem; color: var(--muted); text-decoration: none; background: rgba(255,255,255,.9); border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+
+    .step { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; animation: fade .3s ease; }
+    .prompt { font-size: clamp(1.35rem, 6vw, 2rem); margin: 0; }
+    .sub { color: var(--muted); font-size: 1.02rem; margin: -6px 0 0; }
+    .who { font-size: clamp(2rem, 10vw, 3rem); margin: 0; }
+    .note { background: #FEF3C7; color: #92400E; border-radius: 14px; padding: 10px 16px; font-size: 1rem; }
+    .em-word { color: var(--accent); font-size: 1.15em; }
+    .auto-tip { font-size: .88rem; color: var(--muted); margin: 8px 0 0; }
+
+    .choice2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 620px; }
+    .pick { border: 4px solid; border-radius: 24px; padding: 18px 8px; min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,.10); color: var(--ink); }
+    .pick:active { transform: scale(.97); }
+    .pick .pe { font-size: clamp(2.8rem, 13vw, 4.4rem); line-height: 1.1; }
+    .pick .pt { font-size: clamp(1.1rem, 5vw, 1.6rem); font-family: 'Ssurround', sans-serif; }
+    .pick .ps { font-size: .95rem; opacity: .9; }
+
+    .emotions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 760px; }
+    @media (min-width: 760px) { .emotions { grid-template-columns: repeat(4, 1fr); } }
+    .emo-card { border: none; border-radius: 18px; padding: 16px 8px; font-size: 1.25rem; font-family: 'Ssurround', sans-serif;
+      box-shadow: 0 4px 12px rgba(0,0,0,.12); cursor: pointer; word-break: keep-all; }
+    .emo-card:active { transform: scale(.96); }
+    .emo-card .ee { display: block; font-size: 2.6rem; line-height: 1.15; margin-bottom: 4px; }
+
+    .reason { width: 100%; max-width: 520px; font-size: 1.15rem; padding: 14px 16px; border: 3px solid var(--accent); border-radius: 16px; outline: none; font-family: inherit; }
+    .chosen { display: inline-block; padding: 10px 22px; border-radius: 999px; font-size: 1.3rem; }
+    .party { font-size: 4rem; line-height: 1; }
+    .row .btn.big { flex: 1 1 130px; max-width: 240px; white-space: nowrap; }
+    @media (max-width: 420px) { .row .btn.big { font-size: 1.2rem; padding: 14px 12px; } }
+
+    /* 가로로 든 폰: 높이가 낮으니 크기를 줄여요 */
+    @media (orientation: landscape) and (max-height: 500px) {
+      main { padding-top: 8px; }
+      .top { margin-bottom: 6px; }
+      .step { gap: 10px; }
+      .pick { min-height: 120px; padding: 10px 8px; }
+      .pick .pe { font-size: 2.6rem; }
+      .emotions { grid-template-columns: repeat(4, 1fr); }
+      .emo-card .ee { font-size: 2rem; }
+      .keys button { min-height: 46px; font-size: 1.4rem; }
+      .num-display { font-size: 2.2rem; }
+    }
+  </style>
+</head>
+<body>
+<div id="bubble-bg" aria-hidden="true"></div>
+
+<main>
+  <header class="top">
+    <span class="side"><a class="home-link" id="home-link" href="index.html" aria-label="앱 목록으로" title="앱 목록으로">←</a></span>
+    <h1>☁️ 우리 반 감정 날씨</h1>
+    <span class="side"></span>
+  </header>
+
+  <div id="step-wait" class="step"><p class="sub" style="margin-top:20vh">들어가는 중이에요…</p></div>
+  <div id="step-err" class="step" hidden><p class="err" id="err-msg"></p><a class="btn" id="err-home" href="index.html">처음 화면으로</a></div>
+
+  <!-- 1. 번호 (체험판은 들어온 순서대로 자동) -->
+  <div id="step-number" class="step" hidden>
+    <p class="prompt">내 번호를 눌러 주세요</p>
+    <div class="card pad">
+      <div id="num-display" class="num-display"></div>
+      <div class="keys" id="num-keys">
+        <button disabled>1</button><button disabled>2</button><button disabled>3</button>
+        <button disabled>4</button><button disabled>5</button><button disabled>6</button>
+        <button disabled>7</button><button disabled>8</button><button disabled>9</button>
+        <button disabled>←</button><button disabled>0</button><button class="ok" id="num-ok">입력</button>
+      </div>
+      <p class="auto-tip">체험판에서는 번호가 자동으로 정해져요.<br><b>입력</b>만 눌러 주세요.</p>
+    </div>
+  </div>
+
+  <!-- 2. 확인 -->
+  <div id="step-confirm" class="step" hidden>
+    <p id="confirm-who" class="who"></p>
+    <p class="prompt">맞나요?</p>
+    <div id="confirm-note" class="note" hidden></div>
+    <div class="row" style="width:100%">
+      <button id="confirm-yes" class="btn primary big">맞아요</button>
+      <button id="confirm-no" class="btn big">아니에요</button>
+    </div>
+  </div>
+
+  <!-- 3. 기분 -->
+  <div id="step-mood" class="step" hidden>
+    <p class="prompt">지금 내 <span class="em-word">기분</span>은 어때요?</p>
+    <div class="choice2" id="mood-choices">
+      <button class="pick" data-mood="good" style="background:#FFF6D6;border-color:#F5C842"><span class="pe">😊</span><span class="pt">기분이 좋아요</span></button>
+      <button class="pick" data-mood="bad" style="background:#E3EEFA;border-color:#8DB8E6"><span class="pe">😟</span><span class="pt">기분이 안 좋아요</span></button>
+    </div>
+    <button class="btn" data-back="step-number">처음으로</button>
+  </div>
+
+  <!-- 4. 힘 -->
+  <div id="step-energy" class="step" hidden>
+    <p class="prompt">내 몸에 <span class="em-word">힘</span>은 어때요?</p>
+    <div class="choice2" id="energy-choices"></div>
+    <button class="btn" data-back="step-mood">뒤로가기</button>
+  </div>
+
+  <!-- 5. 감정 낱말 -->
+  <div id="step-emotion" class="step" hidden>
+    <span id="zone-chip" class="chosen"></span>
+    <p class="prompt">내 마음에 딱 맞는 말을 골라요</p>
+    <div class="emotions" id="emotion-list"></div>
+    <button class="btn" data-back="step-energy">뒤로가기</button>
+  </div>
+
+  <!-- 6. 왜? (진행자가 켰을 때만) -->
+  <div id="step-reason" class="step" hidden>
+    <span id="reason-chosen" class="chosen"></span>
+    <p class="prompt">왜 그런 마음이 들었어요?</p>
+    <p class="sub">한 줄로 써도 되고, 안 써도 괜찮아요.</p>
+    <input id="reason-input" class="reason" type="text" maxlength="60" placeholder="예) 친구랑 놀아서" autocomplete="off" enterkeyhint="done">
+    <div class="row" style="width:100%">
+      <button id="reason-save" class="btn primary big">다 썼어요</button>
+      <button id="reason-skip" class="btn big">건너뛰기</button>
+    </div>
+    <button class="btn" data-back="step-emotion">뒤로가기</button>
+  </div>
+
+  <!-- 7. 완료 -->
+  <div id="step-done" class="step" hidden>
+    <div class="party">🎉</div>
+    <p id="done-msg" class="prompt"></p>
+    <span id="done-chosen" class="chosen"></span>
+    <p class="sub" style="margin:0">큰 화면에 내 방울이 떠올랐어요!</p>
+    <div class="row" style="width:100%">
+      <button id="btn-again" class="btn big">다시 고르기</button>
+      <a id="btn-list" class="btn primary big" href="index.html">다른 앱 하기</a>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script src="weather-data.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const { ZONES, EMOTIONS, WORD_EMOJI, DEFAULT_WORDS, MOOD_ENERGY, GRADIENTS, textOn } = W;
+  const code = Live.param('room');
+  if (Live.demo) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">연습 모드</div>');
+  ['home-link', 'err-home', 'btn-list'].forEach((id) => ($(id).href = Live.url('index.html', code)));
+
+  const STEPS = ['step-wait', 'step-err', 'step-number', 'step-confirm', 'step-mood', 'step-energy', 'step-emotion', 'step-reason', 'step-done'];
+  function showStep(id) {
+    STEPS.forEach((s) => ($(s).hidden = s !== id));
+    window.scrollTo(0, 0);
+    if (id === 'step-reason') setTimeout(() => $('reason-input').focus(), 50);
+  }
+  function fail(e) { $('err-msg').textContent = Live.errorText(e); showStep('step-err'); }
+
+  const flow = { num: 0, mood: '', zone: '', word: '' };
+  let records = [], room = null, saving = false;
+  const mine = () => records.find((r) => r.id === Live.uid);
+  const wordsFor = (z) => {
+    const w = room && room.settings && room.settings.words && Array.isArray(room.settings.words[z])
+      ? room.settings.words[z].filter((x) => EMOTIONS[z].includes(x)) : null;
+    return w && w.length ? w : DEFAULT_WORDS[z];
+  };
+
+  function resetFlow() {
+    flow.mood = flow.zone = flow.word = '';
+    $('reason-input').value = '';
+    $('num-display').textContent = flow.num;
+    showStep('step-number');
+  }
+
+  $('num-ok').addEventListener('click', () => {
+    $('confirm-who').textContent = `${flow.num}번 친구`;
+    const prev = mine();
+    $('confirm-note').hidden = !prev;
+    if (prev) $('confirm-note').textContent = `오늘 벌써 '${prev.word}'을(를) 골랐어요. 다시 고르면 새 마음으로 바뀌어요.`;
+    showStep('step-confirm');
+  });
+  $('confirm-yes').addEventListener('click', () => showStep('step-mood'));
+  $('confirm-no').addEventListener('click', resetFlow);
+
+  $('mood-choices').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mood]'); if (!b) return;
+    flow.mood = b.dataset.mood;
+    const m = MOOD_ENERGY[flow.mood];
+    $('energy-choices').innerHTML = [
+      { z: m.high, e: '🐰⚡', t: '힘이 넘쳐요', d: '토끼처럼 깡충깡충' },
+      { z: m.low, e: '🐢🍃', t: '차분하고 느긋해요', d: '거북이처럼 천천히' },
+    ].map((o) => {
+      const c = ZONES[o.z].color;
+      return `<button class="pick" data-zone="${o.z}" style="background:${c};border-color:${c};color:${textOn(c)}"><span class="pe">${o.e}</span><span class="pt">${o.t}</span><span class="ps">${o.d}</span></button>`;
+    }).join('');
+    showStep('step-energy');
+  });
+
+  $('energy-choices').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-zone]'); if (!b) return;
+    flow.zone = b.dataset.zone;
+    const Z = ZONES[flow.zone], chip = $('zone-chip');
+    chip.textContent = `${Z.emoji} ${Z.label.replace('<br>', ' ')}`;
+    chip.style.background = Z.color; chip.style.color = textOn(Z.color);
+    $('emotion-list').innerHTML = wordsFor(flow.zone).map((w) => {
+      const bg = GRADIENTS[flow.zone][Math.max(0, EMOTIONS[flow.zone].indexOf(w))];
+      return `<button class="emo-card" data-word="${Live.esc(w)}" style="background:${bg};color:${textOn(bg)}"><span class="ee">${WORD_EMOJI[w] || Z.emoji}</span>${Live.esc(w)}</button>`;
+    }).join('');
+    showStep('step-emotion');
+  });
+
+  $('emotion-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-word]'); if (!b) return;
+    flow.word = b.dataset.word;
+    if (room && room.settings && room.settings.reason) {
+      const ch = $('reason-chosen'), c = ZONES[flow.zone].color;
+      ch.textContent = flow.word; ch.style.background = c; ch.style.color = textOn(c);
+      $('reason-input').value = '';
+      showStep('step-reason');
+    } else commit('');
+  });
+  $('reason-save').addEventListener('click', () => commit($('reason-input').value.trim()));
+  $('reason-skip').addEventListener('click', () => commit(''));
+  $('reason-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) commit($('reason-input').value.trim()); });
+  document.querySelectorAll('[data-back]').forEach((b) =>
+    b.addEventListener('click', () => (b.dataset.back === 'step-number' ? resetFlow() : showStep(b.dataset.back))));
+
+  async function commit(reason) {
+    if (saving) return;
+    saving = true;
+    try {
+      await Live.put(code, 'weather', Live.uid, { num: flow.num, zone: flow.zone, word: flow.word, reason: reason.slice(0, 60), ts: Date.now() });
+      const c = ZONES[flow.zone].color, ch = $('done-chosen');
+      $('done-msg').textContent = `${flow.num}번, 마음을 알려줘서 고마워요!`;
+      ch.textContent = flow.word; ch.style.background = c; ch.style.color = textOn(c);
+      showStep('step-done');
+    } catch (e) {
+      Live.toast(Live.errorText(e), 4000);
+    } finally { saving = false; }
+  }
+  $('btn-again').addEventListener('click', resetFlow);
+
+  /* 시작 */
+  (async () => {
+    if (!/^\d{4}$/.test(code || '')) { location.replace(Live.url('index.html')); return; }
+    try {
+      flow.num = await Live.join(code);
+      Live.watchRoom(code, (r, err) => {
+        if (err || (!r && room)) { fail(err || 'permission-denied'); return; }
+        room = r;
+      });
+      const scale = () => Math.min(1, Math.max(.42, Math.min(innerWidth, innerHeight) / 900));
+      Live.watch(code, 'weather', (list) => {
+        if (!list) return;
+        records = list;
+        W.renderBubbles($('bubble-bg'), records, scale() * (records.length > 20 ? Math.sqrt(20 / records.length) : 1));
+      });
+      resetFlow();
+    } catch (e) { fail(e); }
+  })();
+})();
+</script>
+</body>
+</html>
