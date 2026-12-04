@@ -81,6 +81,9 @@
     show("v-wait");
     try {
       const num = await Live.join(code);
+      // 대문 카드에서 바로 들어온 경우(?go=weather): 앱 목록을 건너뛰고 그 앱으로
+      const go = APPS.find((a) => a.key === Live.param("go") && a.page);
+      if (go) { location.replace(Live.url(go.page, code)); return; }
       $("room-tag").textContent = `방 번호 ${code}`;
       $("me").textContent = `${num}번 친구, 반가워요!`;
       $("apps").innerHTML = APPS.map((a, i) => a.page
@@ -112,7 +115,9 @@
         const c = $("pad-card"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
         return;
       }
-      history.replaceState(null, "", Live.url("index.html", input));
+      const u = new URL(Live.url("index.html", input));
+      if (Live.param("go")) u.searchParams.set("go", Live.param("go"));
+      history.replaceState(null, "", u.href);
       enter(input); return;
     } else if (input.length < 4) input += k;
     render();

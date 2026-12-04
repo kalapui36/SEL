@@ -8,7 +8,7 @@
    - pin  : 관리자 암호 (화면에서 가려 두는 정도의 가벼운 잠금입니다)
    ========================================================== */
 window.SITE_DATA = {
-  "updated": "2026-10-25T12:33:32.000Z",
+  "updated": "2026-12-04T06:24:00.000Z",
   "pin": "4021",
   "apps": [
     {
@@ -23,7 +23,7 @@ window.SITE_DATA = {
       "name": "우리 반 감정 날씨",
       "icon": "☁️",
       "desc": "아침마다 기분과 힘을 골라 내 마음 날씨를 남기고, 우리 반 마음 하늘을 함께 봐요.",
-      "url": "apps/3-2-emotion-weather.html"
+      "url": "live/index.html?go=weather"
     },
     {
       "id": "praise-tree",
